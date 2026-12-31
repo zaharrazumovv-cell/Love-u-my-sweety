@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Захар и Варя</title>
+<meta name="claude:search" content="Захар и Варя: игра для двоих на одном телефоне: история пары от 18 до 96 лет с совместными заданиями, угадайками и призами. Свадьба, дети, поездки, домик у озера, внуки; нажатие на картинку запускает поцелуй и сердечки.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff0f4;--fg:#3b1d3f;--mut:#8c6585;--line:#f3cddb;--acc:#d6336c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b0f2b;--fg:#fdeaf4;--mut:#c49ec4;--line:#49305c;--acc:#ff7aa8;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1b0f2b;--fg:#fdeaf4;--mut:#c49ec4;--line:#49305c;--acc:#ff7aa8;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;text-align:center}
+main{max-width:640px;margin:auto;padding:12px}
+h1,#line,#cover{font-family:Caveat,cursive}
+h1{font-size:44px;margin:0 0 8px;color:var(--acc)}
+canvas{width:100%;display:block;border:4px solid #fff;border-radius:26px;box-shadow:0 12px 40px #e8487a66;cursor:pointer;touch-action:manipulation}
+#line{font-size:28px;line-height:1.1;min-height:64px;margin:12px 0;color:var(--acc)}
+button,select{font:inherit;border:0;border-radius:20px;padding:9px 14px;background:var(--acc);color:#fff}
+.info{display:grid;grid-template-columns:repeat(3,1fr);color:var(--mut)}
+.info b{display:block;color:var(--fg)}
+input{width:100%;height:32px;accent-color:var(--acc)}
+#album{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
+#album button{background:none;color:var(--fg);border:1px solid var(--line)}
+#cover{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:28px;background:radial-gradient(circle at 50% 30%,#d6487f,#5b2a72 65%,#1b0f2b);color:#fff;font-size:34px;white-space:pre-line}
+#cover[hidden]{display:none}
+#cover button{font-size:30px;background:#fff;color:#c2255c;padding:8px 34px}
+body{background:linear-gradient(160deg,var(--bg),var(--line),var(--bg));background-size:300% 300%;animation:bg 12s ease infinite;min-height:100vh}
+@keyframes bg{50%{background-position:100% 100%}}
+h1{font-size:54px;background:linear-gradient(90deg,#ff5d8f,#c77dff,#ff9a5d,#ff5d8f);background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:bg 7s linear infinite}
+canvas{animation:glow 3s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 22px #ff5d8f88}to{box-shadow:0 0 48px #c77dffcc}}
+.info div{background:#ffffff26;border:1px solid var(--line);border-radius:16px;padding:8px;margin:0 3px}
+#cover>div:first-child{animation:beat 1s ease-in-out infinite alternate}
+@keyframes beat{to{transform:scale(1.18) rotate(-6deg)}}
+#t,#album{display:none}
+h1{font-size:40px}
+#line{min-height:0;font-size:23px;margin:8px 0}
+#game p{font:700 26px Caveat,cursive;margin:8px 0}
+#game>button{margin:4px}
+.bar{height:14px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5d8f,#c77dff)}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.pads .pad{height:96px;font-size:22px;border-radius:28px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pad.on{transform:scale(.94);filter:brightness(1.3)}
+#cover{font-size:26px;overflow:auto}
+</style>
+</head>
+<body>
+<div id="cover"><div style="font-size:80px">💌</div><div id="msg">Игра для двух котов ♡
+Сядьте рядышком с одним телефоном и включите звук</div><button id="go">Открыть</button></div>
+<main>
+<h1>Захар ♡ Варя</h1>
+<canvas id="c" width="1440" height="1200"></canvas>
+<div id="game"></div>
+<div id="line"></div>
+<div class="info"><div>Любовь 💗<b id="s"></b></div><div>Возраст<b id="a"></b></div><div>Поцелуев<b id="k">0</b></div></div>
+<input id="t" type="range" min="18" max="96" step="0.1" value="18" aria-label="Возраст героев">
+<button id="pause">Пауза</button> <select id="v" aria-label="Скорость"><option value="0.6">Медленно</option><option value="1" selected>Обычно</option><option value="2">Быстро</option></select> <button id="snd" aria-label="Музыка">🔊</button>
+<div id="album"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),x=$('c').getContext('2d'),H=4.5;
+x.setTransform(2,0,0,2,0,160);
+let age=18,play=false,last=0,clock=0,kiss=0,kisses=0,mi=0,top_=0,hold=H,read=false,ac,sound=true,ni=0,nt=0,fx=[];
+const E=(a,b,c,d)=>{x.fillStyle=d;x.beginPath();x.arc(a,b,c,0,7);x.fill()};
+const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+const P=(c,...p)=>{x.fillStyle=c;x.beginPath();for(let i=0;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.fill()};
+function text(s,a,b,size){x.font=`700 ${size*1.3}px Caveat,cursive`;x.textAlign='center';const w=x.measureText(s).width+20;x.fillStyle='#fffe';x.beginPath();x.roundRect(a-w/2,b-size,w,size*1.6,size);x.fill();x.fillStyle='#1c2233';x.fillText(s,a,b+2)}
+function big(s,a,b,size){x.font=`700 ${size}px Caveat,cursive`;x.textAlign='center';x.shadowColor='#3a0a3a';x.shadowBlur=14;x.fillStyle='#fff';x.fillText(s,a,b);x.shadowBlur=0}
+function person(px,py,yrs,female,o={}){
+ const k=yrs<18?.35+.65*yrs/18:1,h=150*k*(o.s||1)*(yrs>=75?.93:1);
+ x.fillStyle='#0003';x.beginPath();x.ellipse(px,py,h*.2,h*.04,0,0,7);x.fill();
+ if(yrs<1){E(px,py-14,15,female?'#f6c8d4':'#b9d8f5');E(px,py-30,10,'#f6d3bb');return}
+ const grey=yrs>=65?'#e6e6ea':yrs>=50?'#a39c9f':0;
+ const hair=grey||(female?'#3d2618':'#f1d27a');
+ const top=py-h,r=h*.14,hy=top+r;
+ x.lineCap='round';
+ const line=(a,b,c,d,col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()};
+ if(female){x.fillStyle=hair;x.beginPath();x.roundRect(px-r*1.15,hy-r*.6,r*2.3,h*.5,r);x.fill()}
+ for(const d of[-1,1]){line(px+d*h*.05,py-h*.34,px+d*h*.05,py-3,female?'#f2c9ae':'#3f5f8f',h*.065);E(px+d*h*.065,py-2,h*.035,'#fff')}
+ const col=o.col||(female?'#a9cdea':'#eceef2'),w=female?h*.18:h*.13;
+ for(const d of[-1,1])line(px+d*h*.11,py-h*.66,px+d*h*.17,py-h*.45,col,h*.06);
+ for(const d of[-1,1])E(px+d*h*.175,py-h*.43,h*.027,'#f6d3bb');
+ x.fillStyle=col;x.beginPath();x.moveTo(px-h*.11,py-h*.7);x.lineTo(px+h*.11,py-h*.7);x.lineTo(px+w,py-h*.28);x.lineTo(px-w,py-h*.28);x.fill();
+ E(px,hy,r,'#f6d3bb');
+ x.fillStyle=hair;x.beginPath();x.arc(px,hy-r*.15,r*1.05,Math.PI,0);x.fill();
+ if(!female)for(let i=0;i<9;i++){const t=Math.PI*(.9+i*.15);E(px+Math.cos(t)*r,hy-r*.15+Math.sin(t)*r*.9,r*.36,hair)}
+ if(!female)for(const d of[-1,1])E(px+d*r,hy+r*.3,r*.28,hair);
+ if(female&&o.hero){x.strokeStyle='#1d2fa8';x.lineWidth=r*.34;x.beginPath();x.arc(px,hy,r*1.02,Math.PI*1.12,Math.PI*1.88);x.stroke()}
+ for(const d of[-1,1]){E(px+d*r*.38,hy+r*.15,r*.17,'#3a2015');E(px+d*r*.38+r*.06,hy+r*.08,r*.07,'#fff');E(px+d*r*.58,hy+r*.42,r*.14,'#f29a9a88')}
+ x.strokeStyle='#a8465a';x.lineWidth=1.5;x.beginPath();x.arc(px,hy+r*.42,r*.22,.3,2.8);x.stroke();
+ if(o.hero&&!female){x.strokeStyle='#d8a62a';x.beginPath();x.arc(px,py-h*.7,h*.06,.2,2.94);x.stroke();R(px-1,py-h*.65,3,10,'#d8a62a');R(px-4,py-h*.63,9,3,'#d8a62a')}
+ if(o.veil){x.fillStyle='#ffffffaa';x.beginPath();x.moveTo(px,top-4);x.lineTo(px+h*.28,py-h*.35);x.lineTo(px+h*.1,py-h*.7);x.fill()}
+ if(yrs>=70&&!female)line(px-h*.18,py-h*.43,px-h*.22,py,'#6b4a32',4);
+}
+function heart(a,b,s){E(a-s*.5,b,s*.6,'#ee5d82');E(a+s*.5,b,s*.6,'#ee5d82');x.beginPath();x.moveTo(a-s*1.08,b+s*.2);x.lineTo(a,b+s*1.5);x.lineTo(a+s*1.08,b+s*.2);x.fill()}
+const M=[
+[18,'💞','Начали встречаться','С этого дня ты мой кот, а я твой'],
+[19,'🌊','Внезапно на море!','Собрались за десять минут и ни разу не пожалели','sea'],
+[20,'💍','Предложение','Она сказала «да», а он забыл все слова','ring'],
+[21,'💒','Свадьба!','Теперь официально: два кота, одна семья','wed'],
+[22,'👶','Родился сын','Маленький котёнок с папиными кудрями','boy'],
+[24,'🎀','Родилась дочка','Ещё один котёнок, и глаза мамины','girl'],
+[27,'🏔','Махнули в горы','Замёрзли, зато грелись друг об друга','mount1'],
+[31,'🐈','Завели котика','Котов в семье стало ещё больше'],
+[35,'🏡','Домик у озера','Свой причал, своя лодка и закаты на двоих','lake'],
+[40,'🌌','Северное сияние','Улетели без плана, просто посмотреть на небо','aurora1'],
+[46,'🎈','Полёт на шаре','Выше облаков и всё равно за руки','balloon1'],
+[50,'🍼','Первый внук','Дедушка Захар качает коляску и тает','boy'],
+[53,'🧸','Внучка','Бабушка Варя печёт самое вкусное печенье','girl'],
+[57,'🎣','Лето у озера','Уже три внука, рыбалка и визг на весь берег','lake'],
+[61,'⛱','Всей семьёй на море','Тот самый пляж, только нас теперь целая толпа','sea'],
+[66,'🎄','Новый год','Пятый внук, и за столом не хватает стульев','xmas'],
+[71,'🥇','Золотая свадьба','50 лет вместе, а «кот» всё так же греет','wed'],
+[77,'💃','Танцы на кухне','Коленки уже не те, а любовь всё та же','dance1'],
+[81,'💎','Бриллиантовая свадьба','60 лет. И снова «да»','wed'],
+[88,'✨','Вечер у озера','Молчать вдвоём тоже счастье','lake1'],
+[96,'♾','Вместе навсегда','Кот + кот, до самых звёзд и дальше','end']];
+const sky=(a,b)=>{const g=x.createLinearGradient(0,0,0,340);g.addColorStop(0,a);g.addColorStop(1,b);R(0,-80,720,600,g)};
+const stars=a=>{x.globalAlpha=a;for(let i=0;i<70;i++)E(i*137%720,i*89%330-60,(i%7?1.4:2.6)+Math.sin(clock*3+i)*.5,'#fff');x.globalAlpha=1};
+const water=(y,h,c)=>{R(0,y,720,h,c);for(let i=0;i<28;i++)R((i*97+clock*22)%760-40,y+6+i*23%(h-10),34,3,'#ffffff55')};
+const drift=(n,cols,r)=>{for(let i=0;i<n;i++)E((i*149+Math.sin(clock+i)*25+720)%720,(i*67+clock*45)%600-80,r,cols[i%cols.length])};
+function fireworks(){for(let f=0;f<4;f++){const q=(clock*.6+f*.27)%1;x.globalAlpha=1-q;for(let i=0;i<18;i++)E([110,610,210,520][f]+Math.cos(i*.35)*q*90,[150,130,210,230][f]+Math.sin(i*.35)*q*90+q*q*30,3.5,['#ff5d8f','#ffd23f','#5ce1e6','#c77dff'][f])}x.globalAlpha=1}
+function cat(a,b){P('#e8913c',a-14,b-26,a-10,b-46,a-2,b-30);P('#e8913c',a+14,b-26,a+10,b-46,a+2,b-30);E(a,b-10,17,'#e8913c');E(a,b-27,14,'#f2a44e');E(a-5,b-29,2.5,'#222');E(a+5,b-29,2.5,'#222');x.strokeStyle='#e8913c';x.lineWidth=6;x.beginPath();x.moveTo(a+14,b-6);x.quadraticCurveTo(a+38,b-8,a+30,b-34+Math.sin(clock*4)*6);x.stroke()}
+function cabin(a,b,s){R(a,b,100*s,70*s,'#b8794a');P('#7d3f35',a-12*s,b,a+50*s,b-48*s,a+112*s,b);x.shadowColor='#ffd36b';x.shadowBlur=18;R(a+14*s,b+20*s,22*s,20*s,'#ffe08a');R(a+66*s,b+20*s,22*s,20*s,'#ffe08a');x.shadowBlur=0;R(a+42*s,b+36*s,18*s,34*s,'#5a3424')}
+function boat(a,b){const y=b+Math.sin(clock*2)*3;P('#8a4b32',a-55,y,a+55,y,a+35,y+22,a-35,y+22);R(a-2,y-52,4,52,'#5a3424');P('#fff',a+4,y-52,a+38,y-12,a+4,y-12)}
+function scene(sc,si){
+ const night=Math.max(0,Math.min(1,(age-55)/30));
+ if(sc=='sea'){sky('#ff7e8a','#ffd59a');E(360,270,70,'#fff0b0');water(270,130,'#2f86b8');R(0,395,720,125,'#f1d396');R(598,300,6,130,'#8a5a3a');P('#ff5d73',540,325,600,270,665,325)}
+ else if(sc=='mount'){sky('#4a7fc4','#dbeeff');for(const[a,h]of[[130,230],[380,180],[600,250]]){P('#5d7192',a-210,390,a,390-h,a+210,390);P('#fff',a-50,440-h,a,390-h,a+50,440-h)}R(0,385,720,135,'#eef4fb');drift(60,['#fff'],3)}
+ else if(sc=='aurora'){sky('#060a24','#1c2d5c');stars(1);for(let k=0;k<3;k++){x.strokeStyle=['#4dffb0','#63c8ff','#c98bff'][k];x.globalAlpha=.35;x.lineWidth=46;x.beginPath();for(let a=0;a<=720;a+=40)x.lineTo(a,90+k*48+Math.sin(a/110+clock+k*2)*35);x.stroke()}x.globalAlpha=1;R(0,385,720,135,'#aab9e0')}
+ else if(sc=='dance'){R(0,-80,720,600,'#f3b98b');R(70,90,170,150,'#24305e');E(190,135,24,'#fff3c4');R(150,90,8,150,'#fff');R(500,270,160,120,'#9a5f48');R(0,390,720,130,'#8a5a45');for(let i=0;i<19;i++)E(i*40,30+Math.sin(i)*14,7,['#ffe66b','#ff7aa8','#7ae0ff'][i%3]);for(let i=0;i<5;i++)big('♪',110+i*130,320-(clock*40+i*50)%200,40)}
+ else if(sc=='balloon'){sky('#5aa9f0','#ffe3c0');for(let i=0;i<7;i++){const a=(i*170+clock*18)%880-80,b=420+i%3*30;E(a,b,45,'#fff');E(a+45,b-12,55,'#fff')}}
+ else if(sc=='lake'){sky('#6a5ac0','#ffb07a');stars(night);E(470,250,55,'#ffe9a0');E(120,330,190,'#3f6b5a');E(640,350,200,'#345a4c');water(290,120,'#4a6fb0');P('#4f8a4a',0,318,215,326,275,352,0,362);cabin(70,250,1.3);boat(560,330);R(0,402,720,118,'#4f8a4a');P('#a9754c',300,420,335,335,385,335,420,420);for(let i=0;i<6;i++)R(331-i*5.35,345+i*13,58+i*10.7,2,'#7a5033')}
+ else{
+  const K=[[18,'#ff8fab','#ffe3b3'],[30,'#4f9df0','#d4efff'],[50,'#6a5ac0','#ffb07a'],[72,'#141b4d','#7a4a8c'],[96,'#0b0f2e','#b0507c']];
+  let j=1;while(j<4&&age>K[j][0])j++;const A=K[j-1],B=K[j],u=Math.min(1,(age-A[0])/(B[0]-A[0]));
+  const mix=n=>'#'+[1,3,5].map(i=>Math.round(parseInt(A[n].slice(i,i+2),16)*(1-u)+parseInt(B[n].slice(i,i+2),16)*u).toString(16).padStart(2,'0')).join('');
+  sky(mix(1),mix(2));stars(night);x.shadowBlur=60;x.shadowColor='#ffe0a0';E(360,135,46,night>.5?'#f6f3ff':'#ffe9a0');x.shadowBlur=0;
+  E(150,520,290,'#7fa58c');E(590,540,320,'#709c80');R(0,300,720,220,['#77b95c','#4f9e49','#b89544','#e8eef5'][si]);
+  if(age>=35){water(305,48,'#4f8fd0');boat(185,315);cabin(590,245,1)}else{R(600,240,100,75,'#f1e3cc');P('#b4534a',590,240,650,195,710,240);R(638,275,24,40,'#6d4a35')}
+  const pt=age>=35?353:300;P('#d8c9a0',335,pt,385,pt,500,520,220,520);
+  R(52,285,18,90,'#6d4a35');const l=['#f3a9c0','#2f8a46','#d8782d','#f4f7fa'][si];E(60,250,55,l);E(25,272,34,l);E(98,272,34,l);
+  R(0,300,720,220,`rgba(20,10,70,${night*.3})`);
+  if(sc=='xmas'){for(let i=0;i<3;i++)P('#1f7a4a',130,200+i*40,75-i*10,275+i*40,185+i*10,275+i*40);for(let i=0;i<12;i++)E(105+i*37%55,235+i*23%110,5,(i+Math.floor(clock*3))%2?'#ffd23f':'#ff4d6d');big('★',130,208,40);drift(70,['#fff'],3)}
+  else drift(si==1?0:24,[['#f7a6c4'],[],['#d8662d','#e8b23a'],['#fff']][si],3.5);
+ }
+}
+const hp=(t,cx,cy,k)=>[cx+16*Math.sin(t)**3*k,cy-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*k];
+function backfx(sc,si){const home=!['sea','mount','aurora','dance','balloon','lake'].includes(sc);
+ if(home||sc=='sea'){x.save();x.translate(360,sc=='sea'?270:135);x.rotate(clock*.08);for(let i=0;i<12;i++){x.rotate(Math.PI/6);P('#ffffff14',0,0,430,-38,430,38)}x.restore()}
+ if(home&&si<3)for(let i=0;i<32;i++){const a=i*23+6,b=495+i*37%20,w=Math.sin(clock*2+i)*3;x.strokeStyle='#2f7a3a';x.lineWidth=2;x.beginPath();x.moveTo(a,520);x.lineTo(a+w,b);x.stroke();E(a+w,b,6,['#ff7aa8','#fff','#c77dff','#ff9a5d'][i%4]);E(a+w,b,2.2,'#ffe66b')}}
+function frontfx(sc){
+ x.globalCompositeOperation='lighter';for(let i=0;i<18;i++)E((i*131+Math.sin(clock*.5+i)*40+720)%720,520-(clock*14+i*47)%600,5+i%5*4,'rgba(255,170,210,.12)');
+ if(sc=='end'){x.shadowColor='#ff4d86';x.shadowBlur=24;for(let i=0;i<90;i++){const p=hp(i/90*6.283+clock*.08,360,150,16);E(p[0],p[1],3+Math.sin(clock*4+i)*1.8,'#ffd9e8')}x.shadowBlur=0}
+ x.globalCompositeOperation='source-over';
+ const g=x.createRadialGradient(360,220,200,360,220,500);g.addColorStop(0,'rgba(40,0,50,0)');g.addColorStop(1,'rgba(40,0,50,.45)');R(0,-80,720,600,g);
+ const q=(H-hold)/.9;if(play&&hold>0&&q<1){x.fillStyle='#ff6f9f';x.beginPath();x.rect(0,-80,720,600);x.moveTo(...hp(0,360,220,1+q*q*45));for(let i=1;i<=50;i++)x.lineTo(...hp(i/50*6.283,360,220,1+q*q*45));x.fill('evenodd')}}
+function draw(d){
+ const m=M[mi],on=hold>0,raw=(on||task)&&m[4]||'',sc=raw.replace('1',''),solo=raw.endsWith('1'),si=['xmas','mount','aurora'].includes(sc)?3:sc=='sea'?1:Math.floor(clock/8)%4;
+ scene(sc,si);backfx(sc,si);
+ if(on&&(sc=='wed'||sc=='end'||mi==8))fireworks();
+ if(sc=='wed'){x.strokeStyle='#fff';x.lineWidth=10;x.beginPath();x.arc(360,350,150,Math.PI,0);x.stroke();for(let i=0;i<11;i++){const t=Math.PI+i*Math.PI/10;E(360+150*Math.cos(t),350+150*Math.sin(t),11,i%2?'#f28aa8':'#fff')}}
+ if(on&&(sc=='boy'||sc=='girl'))for(let i=0;i<8;i++){const a=60+i*88,b=520-(clock*55+i*70)%560,c=sc=='boy'?'#6ab8ff':'#ff8fc0';x.strokeStyle='#fff';x.lineWidth=1;x.beginPath();x.moveTo(a,b);x.lineTo(a,b+55);x.stroke();E(a,b,22,c)}
+ const bal=sc=='balloon',wed=sc=='wed',dance=sc=='dance',sway=dance?Math.sin(clock*2.5)*40:0,meet=kiss>0?25:age<21?60:46;
+ const by=bal?Math.sin(clock)*10:0;
+ if(bal){E(360,180+by,125,'#ff5d8f');x.fillStyle='#ffd23f';x.beginPath();x.ellipse(360,180+by,55,125,0,0,7);x.fill();x.strokeStyle='#5a3424';x.lineWidth=3;for(const q of[-1,1]){x.beginPath();x.moveTo(360+q*90,265+by);x.lineTo(360+q*65,390+by);x.stroke()}}
+ const s=bal?.62:1.35,fy=bal?425+by:430,mm=bal?30:meet;
+ person(360-mm+sway,fy,age,false,{hero:1,s,col:wed?'#27304a':0});
+ person(360+mm+sway,fy,age,true,{hero:1,s,veil:wed&&age<22,col:wed?'#fff':0});
+ if(!bal){const h=150*s*(age>=75?.93:1),y=fy-h*.43;x.strokeStyle='#f6d3bb';x.lineWidth=7;x.beginPath();x.moveTo(360-mm+sway+h*.175,y);x.quadraticCurveTo(360+sway,y+14,360+mm+sway-h*.175,y);x.stroke()}
+ if(bal){R(290,385+by,140,60,'#9a6238');for(let i=0;i<5;i++)R(300+i*28,385+by,5,60,'#7a4a28')}
+ if(!solo){
+  if(age>=22)person(205,445,age-22,false,{col:'#2f6db5'});
+  if(age>=24)person(515,445,age-24,true,{col:'#c4477a'});
+  [50,53,57,61,66].forEach((b,i)=>{if(age>=b)person([135,590,62,662,268][i],505,age-b,i%2==1,{s:.62,col:['#e0a32e','#8a5bc4','#2e9c8f','#d9534f','#4a7fd0'][i]})});
+  if(age>=31)cat(mi==7&&on?360:420+Math.sin(clock*.5)*190,505);
+ }
+ if(sc=='ring'){x.strokeStyle='#ffd23f';x.lineWidth=9;x.beginPath();x.arc(360,165,28,0,7);x.stroke();P('#bff4ff',345,135,360,115,375,135,360,148);big('✨',405,135,34)}
+ if(!bal){text('Захар',285+sway,208,17);text('Варя',435+sway,208,17)}
+ if(kiss>0||!on&&clock%5<2)text(kiss>0?'мур, кот ♡':'кот ♡',360,sc=='ring'?215:165,22);
+ for(let i=0;i<3;i++)heart(360+sway+Math.sin(clock*2+i*2)*18,240-(clock*25+i*30)%80,6);
+ fx=fx.filter(f=>(f.t+=d)<1.5);for(const f of fx){x.globalAlpha=1-f.t/1.5;heart(f.a+f.v*f.t,f.b-f.t*110,11);x.globalAlpha=1}
+ if(sc=='end'){x.shadowBlur=40;x.shadowColor='#ff4d86';heart(360,135,34+Math.sin(clock*4)*3);x.shadowBlur=0}
+ frontfx(sc);
+ if(on){const z=Math.min(1,(H-hold)*2.5+.05);x.save();x.translate(360,10);x.scale(z,z);big(m[1]+' '+m[2],0,0,58);x.restore()}
+ $('s').textContent=love;
+ const n=Math.floor(age),a=n%10,b=n%100;$('a').textContent=n+(a==1&&b!=11?' год':a>1&&a<5&&(b<12||b>14)?' года':' лет');
+}
+let love=0,match=0,asked=0,task=null,done={},prog=0,held=[0,0];
+const N=['Захар','Варя'],T={
+0:['hold','Возьмитесь за руки: зажмите обе кнопки вместе'],
+1:['q','Что кот возьмёт на море первым делом?',['Телефон','Вкусняшки','Крем от солнца']],
+2:['hold','Момент предложения… не отпускайте друг друга'],
+4:['tap','Укачайте сына: нажимайте по очереди'],
+6:['q','Кот замёрз в горах. Что его спасёт?',['Объятия','Горячий чай','Тёплые носки']],
+7:['q','Как кот назовёт котика?',['Пельмень','Булочка','Зефир']],
+8:['tap','Стройте домик: по очереди, дружно!'],
+9:['q','Что кот загадает под сиянием?',['Быть вместе','Объехать мир','Большой дом']],
+10:['hold','Высоко и страшно: держитесь вместе'],
+13:['tap','Огромная рыба! Тяните по очереди'],
+16:['q','Что кот больше всего любит в своей половинке?',['Улыбку','Заботу','Смех']],
+17:['tap','Танец: шаг он, шаг она'],
+19:['q','Что кот хочет услышать прямо сейчас?',['Люблю тебя','Пойдём кушать','Я соскучился по тебе']]};
+const say=h=>$('game').innerHTML=h,tapped=f=>$('game').onclick=e=>{const j=e.target.dataset.j;if(j!==undefined){$('game').onclick=null;f(+j)}};
+function quest(i){const t=T[i];task=null;prog=0;held=[0,0];say('');$('game').onclick=null;if(!t||done[i])return;task={i,k:t[0],q:t[1],o:t[2],last:-1};t[0]=='q'?ask():pads()}
+function pads(){say(`<p>${task.q}</p><div class="bar"><i id="bar"></i></div><div class="pads">${N.map(n=>`<button class="pad">${task.k=='hold'?'🤝':'👆'}<br>${n}</button>`).join('')}</div>`);
+ $('game').querySelectorAll('.pad').forEach((b,p)=>{b.onpointerdown=()=>{held[p]=1;b.classList.add('on');if(task&&task.k=='tap'&&task.last!=p){task.last=p;prog+=1/14}};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{held[p]=0;b.classList.remove('on')}})}
+function ask(){const a=asked%2,menu=(h,f)=>{say(`<p>${h}</p>`+task.o.map((o,j)=>`<button data-j="${j}">${o}</button>`).join(''));tapped(f)};
+ menu(`🤫 ${N[a]}, ответь тайком. ${task.q}`,mine=>menu(`${N[1-a]}, угадай ответ кота. ${task.q}`,g=>{asked++;if(g==mine){match++;win(3,'В точку! Коты читают мысли 💞')}else win(1,`Было: «${task.o[mine]}». Теперь ты знаешь ♡`)}))}
+function win(p,msg){task.end=1;done[task.i]=1;love+=p;kiss=1.6;for(let i=0;i<14;i++)fx.push({a:100+i*40,b:450-i%3*30,v:0,t:0});say(`<p>${msg}</p><button data-j="0">Дальше →</button>`);tapped(()=>{task=null;say('')})}
+function step(d){if(!task||task.k=='q'||task.end)return;if(task.k=='hold')prog=Math.max(0,prog+(held[0]&&held[1]?d/3:-d/3));$('bar').style.width=Math.min(1,prog)*100+'%';if(prog>=1)win(2,'Вы лучшая команда ♡')}
+function finale(){const C=['Завтрак в постель','Массаж 15 минут','Свидание по твоему выбору','Фильм выбираешь ты','100 поцелуев','Одно маленькое желание'].sort(()=>Math.random()-.5);
+ return `\n\nЛюбовь: ${love} 💗 Угадано: ${match} из ${asked}\n🎟 Захару: ${C[0]}\n🎟 Варе: ${C[1]}`+(match>=3?`\n🎟 Обоим: ${C[2]}`:'')}
+function album(){$('album').innerHTML=M.slice(0,top_+1).map((m,i)=>`<button data-i="${i}" title="${m[2]}">${m[1]} ${m[0]}</button>`).join('')}
+function show(i){mi=i;hold=H;quest(i);top_=Math.max(top_,i);$('line').textContent=M[i][3];album()}
+function music(){if(!ac||!sound)return;const N=[262,330,392,523,392,330,196,294,392,494,392,294,220,330,440,523,440,330,175,262,349,440,349,262];
+ if(nt<ac.currentTime)nt=ac.currentTime;
+ while(nt<ac.currentTime+.2){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=N[ni++%24]*2;g.gain.setValueAtTime(.07,nt);g.gain.exponentialRampToValueAtTime(.001,nt+1.3);o.connect(g);g.connect(ac.destination);o.start(nt);o.stop(nt+1.3);nt+=.36}}
+function loop(now){const d=Math.min((now-last)/1000||0,.1);last=now;const v=+$('v').value;
+ if(play){clock+=d;
+  if(hold>0)hold-=d*v;
+  else if(task){}
+  else if(age<96){age=Math.min(96,age+d*v*3);const n=M[mi+1];if(n&&age>=n[0]){age=n[0];show(mi+1)}$('t').value=age}
+  else if(!read){read=true;play=false;$('msg').textContent='Варя, кот ♡\nЭто пока только рисунки. По-настоящему я хочу прожить всё это с тобой.'+finale();$('go').textContent='Ещё раз';$('cover').hidden=false}
+ }
+ kiss=Math.max(0,kiss-d);step(d);music();draw(d);$('pause').textContent=play?'Пауза':'Играть';requestAnimationFrame(loop)}
+function jump(i){age=M[i][0];$('t').value=age;read=false;play=true;show(i)}
+$('go').onclick=()=>{const A=window.AudioContext||window.webkitAudioContext;if(A){ac=ac||new A();ac.resume()}$('cover').hidden=true;if(age>=96){love=match=asked=0;done={}}jump(age>=96?0:mi)};
+$('pause').onclick=()=>{if(age>=96&&read)jump(0);else play=!play};
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔊':'🔇'};
+$('t').oninput=e=>{age=+e.target.value;read=false;let i=0;while(M[i+1]&&M[i+1][0]<=age)i++;if(i!=mi)show(i)};
+$('album').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined)jump(+i)};
+$('c').onclick=e=>{const r=$('c').getBoundingClientRect(),a=(e.clientX-r.left)*720/r.width,b=(e.clientY-r.top)*600/r.height-80;kiss=1.6;$('k').textContent=++kisses;for(let i=-3;i<=3;i++)fx.push({a:a+i*12,b:b+Math.abs(i)*8,v:i*22,t:0})};
+show(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>
