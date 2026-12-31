@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Захар и Варя</title>
-<meta name="claude:search" content="Захар и Варя: игра для двоих на одном телефоне: история пары от 18 до 96 лет с совместными заданиями, угадайками и призами. Свадьба, дети, поездки, домик у озера, внуки; нажатие на картинку запускает поцелуй и сердечки.">
+<meta name="claude:search" content="Захар и Варя: рисованная история пары от 18 до 96 лет с музыкой. Свадьба, дети, поездки, домик у озера, внуки; нажатие на картинку запускает поцелуй и сердечки.">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fff0f4;--fg:#3b1d3f;--mut:#8c6585;--line:#f3cddb;--acc:#d6336c}
@@ -35,28 +35,16 @@ canvas{animation:glow 3s ease-in-out infinite alternate}
 .info div{background:#ffffff26;border:1px solid var(--line);border-radius:16px;padding:8px;margin:0 3px}
 #cover>div:first-child{animation:beat 1s ease-in-out infinite alternate}
 @keyframes beat{to{transform:scale(1.18) rotate(-6deg)}}
-#t,#album{display:none}
-h1{font-size:40px}
-#line{min-height:0;font-size:23px;margin:8px 0}
-#game p{font:700 26px Caveat,cursive;margin:8px 0}
-#game>button{margin:4px}
-.bar{height:14px;border-radius:9px;background:var(--line);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5d8f,#c77dff)}
-.pads{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
-.pads .pad{height:96px;font-size:22px;border-radius:28px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.pad.on{transform:scale(.94);filter:brightness(1.3)}
-#cover{font-size:26px;overflow:auto}
 </style>
 </head>
 <body>
-<div id="cover"><div style="font-size:80px">💌</div><div id="msg">Игра для двух котов ♡
-Сядьте рядышком с одним телефоном и включите звук</div><button id="go">Открыть</button></div>
+<div id="cover"><div style="font-size:80px">💌</div><div id="msg">Варя, это для тебя, кот ♡
+Включи звук</div><button id="go">Открыть</button></div>
 <main>
 <h1>Захар ♡ Варя</h1>
 <canvas id="c" width="1440" height="1200"></canvas>
-<div id="game"></div>
 <div id="line"></div>
-<div class="info"><div>Любовь 💗<b id="s"></b></div><div>Возраст<b id="a"></b></div><div>Поцелуев<b id="k">0</b></div></div>
+<div class="info"><div>Время года<b id="s"></b></div><div>Возраст<b id="a"></b></div><div>Поцелуев<b id="k">0</b></div></div>
 <input id="t" type="range" min="18" max="96" step="0.1" value="18" aria-label="Возраст героев">
 <button id="pause">Пауза</button> <select id="v" aria-label="Скорость"><option value="0.6">Медленно</option><option value="1" selected>Обычно</option><option value="2">Быстро</option></select> <button id="snd" aria-label="Музыка">🔊</button>
 <div id="album"></div>
@@ -160,7 +148,7 @@ function frontfx(sc){
  const g=x.createRadialGradient(360,220,200,360,220,500);g.addColorStop(0,'rgba(40,0,50,0)');g.addColorStop(1,'rgba(40,0,50,.45)');R(0,-80,720,600,g);
  const q=(H-hold)/.9;if(play&&hold>0&&q<1){x.fillStyle='#ff6f9f';x.beginPath();x.rect(0,-80,720,600);x.moveTo(...hp(0,360,220,1+q*q*45));for(let i=1;i<=50;i++)x.lineTo(...hp(i/50*6.283,360,220,1+q*q*45));x.fill('evenodd')}}
 function draw(d){
- const m=M[mi],on=hold>0,raw=(on||task)&&m[4]||'',sc=raw.replace('1',''),solo=raw.endsWith('1'),si=['xmas','mount','aurora'].includes(sc)?3:sc=='sea'?1:Math.floor(clock/8)%4;
+ const m=M[mi],on=hold>0,raw=on&&m[4]||'',sc=raw.replace('1',''),solo=raw.endsWith('1'),si=['xmas','mount','aurora'].includes(sc)?3:sc=='sea'?1:Math.floor(clock/8)%4;
  scene(sc,si);backfx(sc,si);
  if(on&&(sc=='wed'||sc=='end'||mi==8))fireworks();
  if(sc=='wed'){x.strokeStyle='#fff';x.lineWidth=10;x.beginPath();x.arc(360,350,150,Math.PI,0);x.stroke();for(let i=0;i<11;i++){const t=Math.PI+i*Math.PI/10;E(360+150*Math.cos(t),350+150*Math.sin(t),11,i%2?'#f28aa8':'#fff')}}
@@ -187,49 +175,23 @@ function draw(d){
  if(sc=='end'){x.shadowBlur=40;x.shadowColor='#ff4d86';heart(360,135,34+Math.sin(clock*4)*3);x.shadowBlur=0}
  frontfx(sc);
  if(on){const z=Math.min(1,(H-hold)*2.5+.05);x.save();x.translate(360,10);x.scale(z,z);big(m[1]+' '+m[2],0,0,58);x.restore()}
- $('s').textContent=love;
+ $('s').textContent=['Весна','Лето','Осень','Зима'][si];
  const n=Math.floor(age),a=n%10,b=n%100;$('a').textContent=n+(a==1&&b!=11?' год':a>1&&a<5&&(b<12||b>14)?' года':' лет');
 }
-let love=0,match=0,asked=0,task=null,done={},prog=0,held=[0,0];
-const N=['Захар','Варя'],T={
-0:['hold','Возьмитесь за руки: зажмите обе кнопки вместе'],
-1:['q','Что кот возьмёт на море первым делом?',['Телефон','Вкусняшки','Крем от солнца']],
-2:['hold','Момент предложения… не отпускайте друг друга'],
-4:['tap','Укачайте сына: нажимайте по очереди'],
-6:['q','Кот замёрз в горах. Что его спасёт?',['Объятия','Горячий чай','Тёплые носки']],
-7:['q','Как кот назовёт котика?',['Пельмень','Булочка','Зефир']],
-8:['tap','Стройте домик: по очереди, дружно!'],
-9:['q','Что кот загадает под сиянием?',['Быть вместе','Объехать мир','Большой дом']],
-10:['hold','Высоко и страшно: держитесь вместе'],
-13:['tap','Огромная рыба! Тяните по очереди'],
-16:['q','Что кот больше всего любит в своей половинке?',['Улыбку','Заботу','Смех']],
-17:['tap','Танец: шаг он, шаг она'],
-19:['q','Что кот хочет услышать прямо сейчас?',['Люблю тебя','Пойдём кушать','Я соскучился по тебе']]};
-const say=h=>$('game').innerHTML=h,tapped=f=>$('game').onclick=e=>{const j=e.target.dataset.j;if(j!==undefined){$('game').onclick=null;f(+j)}};
-function quest(i){const t=T[i];task=null;prog=0;held=[0,0];say('');$('game').onclick=null;if(!t||done[i])return;task={i,k:t[0],q:t[1],o:t[2],last:-1};t[0]=='q'?ask():pads()}
-function pads(){say(`<p>${task.q}</p><div class="bar"><i id="bar"></i></div><div class="pads">${N.map(n=>`<button class="pad">${task.k=='hold'?'🤝':'👆'}<br>${n}</button>`).join('')}</div>`);
- $('game').querySelectorAll('.pad').forEach((b,p)=>{b.onpointerdown=()=>{held[p]=1;b.classList.add('on');if(task&&task.k=='tap'&&task.last!=p){task.last=p;prog+=1/14}};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{held[p]=0;b.classList.remove('on')}})}
-function ask(){const a=asked%2,menu=(h,f)=>{say(`<p>${h}</p>`+task.o.map((o,j)=>`<button data-j="${j}">${o}</button>`).join(''));tapped(f)};
- menu(`🤫 ${N[a]}, ответь тайком. ${task.q}`,mine=>menu(`${N[1-a]}, угадай ответ кота. ${task.q}`,g=>{asked++;if(g==mine){match++;win(3,'В точку! Коты читают мысли 💞')}else win(1,`Было: «${task.o[mine]}». Теперь ты знаешь ♡`)}))}
-function win(p,msg){task.end=1;done[task.i]=1;love+=p;kiss=1.6;for(let i=0;i<14;i++)fx.push({a:100+i*40,b:450-i%3*30,v:0,t:0});say(`<p>${msg}</p><button data-j="0">Дальше →</button>`);tapped(()=>{task=null;say('')})}
-function step(d){if(!task||task.k=='q'||task.end)return;if(task.k=='hold')prog=Math.max(0,prog+(held[0]&&held[1]?d/3:-d/3));$('bar').style.width=Math.min(1,prog)*100+'%';if(prog>=1)win(2,'Вы лучшая команда ♡')}
-function finale(){const C=['Завтрак в постель','Массаж 15 минут','Свидание по твоему выбору','Фильм выбираешь ты','100 поцелуев','Одно маленькое желание'].sort(()=>Math.random()-.5);
- return `\n\nЛюбовь: ${love} 💗 Угадано: ${match} из ${asked}\n🎟 Захару: ${C[0]}\n🎟 Варе: ${C[1]}`+(match>=3?`\n🎟 Обоим: ${C[2]}`:'')}
 function album(){$('album').innerHTML=M.slice(0,top_+1).map((m,i)=>`<button data-i="${i}" title="${m[2]}">${m[1]} ${m[0]}</button>`).join('')}
-function show(i){mi=i;hold=H;quest(i);top_=Math.max(top_,i);$('line').textContent=M[i][3];album()}
+function show(i){mi=i;hold=H;top_=Math.max(top_,i);$('line').textContent=M[i][3];album()}
 function music(){if(!ac||!sound)return;const N=[262,330,392,523,392,330,196,294,392,494,392,294,220,330,440,523,440,330,175,262,349,440,349,262];
  if(nt<ac.currentTime)nt=ac.currentTime;
  while(nt<ac.currentTime+.2){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=N[ni++%24]*2;g.gain.setValueAtTime(.07,nt);g.gain.exponentialRampToValueAtTime(.001,nt+1.3);o.connect(g);g.connect(ac.destination);o.start(nt);o.stop(nt+1.3);nt+=.36}}
 function loop(now){const d=Math.min((now-last)/1000||0,.1);last=now;const v=+$('v').value;
  if(play){clock+=d;
   if(hold>0)hold-=d*v;
-  else if(task){}
   else if(age<96){age=Math.min(96,age+d*v*3);const n=M[mi+1];if(n&&age>=n[0]){age=n[0];show(mi+1)}$('t').value=age}
-  else if(!read){read=true;play=false;$('msg').textContent='Варя, кот ♡\nЭто пока только рисунки. По-настоящему я хочу прожить всё это с тобой.'+finale();$('go').textContent='Ещё раз';$('cover').hidden=false}
+  else if(!read){read=true;play=false;$('msg').textContent='Варя, кот ♡\nЭто пока только рисунки. По-настоящему я хочу прожить всё это с тобой.';$('go').textContent='Ещё раз';$('cover').hidden=false}
  }
- kiss=Math.max(0,kiss-d);step(d);music();draw(d);$('pause').textContent=play?'Пауза':'Играть';requestAnimationFrame(loop)}
+ kiss=Math.max(0,kiss-d);music();draw(d);$('pause').textContent=play?'Пауза':'Играть';requestAnimationFrame(loop)}
 function jump(i){age=M[i][0];$('t').value=age;read=false;play=true;show(i)}
-$('go').onclick=()=>{const A=window.AudioContext||window.webkitAudioContext;if(A){ac=ac||new A();ac.resume()}$('cover').hidden=true;if(age>=96){love=match=asked=0;done={}}jump(age>=96?0:mi)};
+$('go').onclick=()=>{const A=window.AudioContext||window.webkitAudioContext;if(A){ac=ac||new A();ac.resume()}$('cover').hidden=true;jump(age>=96?0:mi)};
 $('pause').onclick=()=>{if(age>=96&&read)jump(0);else play=!play};
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔊':'🔇'};
 $('t').oninput=e=>{age=+e.target.value;read=false;let i=0;while(M[i+1]&&M[i+1][0]<=age)i++;if(i!=mi)show(i)};
